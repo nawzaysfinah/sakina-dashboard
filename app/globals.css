@@ -10,6 +10,13 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+/* iOS tints the status bar and overscroll area from the body background. */
+html:has([data-home]) { color-scheme: light dark; }
+body:has([data-home]) { background-color: #ecfeff; }
+@media (prefers-color-scheme: dark) {
+  body:has([data-home]) { background-color: #0f172a; }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: #0f172a; }

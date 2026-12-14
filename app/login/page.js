@@ -42,7 +42,7 @@ export default function Login() {
             value={pw}
             onChange={e => setPw(e.target.value)}
             autoFocus
-            className="w-full px-4 py-3 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 text-sm"
+            className="w-full px-4 py-3 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 text-base"
           />
           {err && <p className="text-red-400 text-sm">{err}</p>}
           <button

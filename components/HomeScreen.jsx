@@ -110,7 +110,7 @@ export default function HomeScreen({ initialData }) {
   const { openSleep, nextFeedAt } = data;
 
   return (
-    <div className="min-h-screen bg-cyan-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100" style={{ colorScheme: 'light dark' }}>
+    <div data-home className="min-h-screen bg-cyan-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100" style={{ colorScheme: 'light dark' }}>
       <div className="mx-auto max-w-lg px-4 pb-28">
         <header className="flex items-center justify-between py-4">
           <div>
@@ -121,7 +121,7 @@ export default function HomeScreen({ initialData }) {
             <label className="text-sm text-slate-600 dark:text-slate-300">
               Logging as{' '}
               <select value={who} onChange={e => { setWho(e.target.value); localStorage.setItem(WHO_KEY, e.target.value); }}
-                className="ml-1 rounded-lg bg-white px-2 py-2 font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                className="ml-1 rounded-lg bg-white px-2 py-2 text-base font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <option value="" disabled>Choose</option>
                 {data.caregivers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>

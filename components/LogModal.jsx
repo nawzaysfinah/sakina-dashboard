@@ -62,7 +62,7 @@ export default function LogModal({ kind, busy, error, onClose, onSave }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <form onSubmit={submit} role="dialog" aria-modal="true" aria-label={`Log ${TITLES[kind]}`}
-        className="relative max-h-[92vh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-3xl bg-white p-6 text-slate-900 dark:bg-slate-800 dark:text-slate-100 sm:rounded-3xl">
+        className="relative max-h-[92vh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-slate-900 dark:bg-slate-800 dark:text-slate-100 sm:rounded-3xl">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">{TITLES[kind]}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="h-11 w-11 text-2xl text-slate-500 dark:text-slate-300">×</button>
