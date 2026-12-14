@@ -6,8 +6,8 @@ import { fromSgtInput, toSgtInput } from '../lib/time';
 const TITLES = { sleep: 'Sleep', wake: 'Wake up', latch: 'Nursing', bottle: 'Bottle', diaper: 'Nappy', pump: 'Pumping' };
 const PRESETS = { latch: [5, 10, 15, 20, 30], bottle: [30, 60, 90, 120, 150], pump: [30, 60, 90, 120, 150] };
 
-const INPUT = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
-const LABEL = 'mb-2 block text-sm font-semibold text-slate-600 dark:text-slate-300';
+const INPUT = 'w-full rounded-xl border border-line bg-page px-3 py-3 text-base text-ink placeholder:text-soft';
+const LABEL = 'mb-2 block text-sm font-semibold text-soft';
 
 function Choices({ label, options, value, onChange }) {
   return (
@@ -17,8 +17,8 @@ function Choices({ label, options, value, onChange }) {
         {options.map(([v, text]) => (
           <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
             className={`min-h-[3rem] flex-1 rounded-xl border-2 px-1 text-sm font-semibold ${value === v
-              ? 'border-cyan-500 bg-cyan-100 text-cyan-900'
-              : 'border-slate-200 text-slate-700 dark:border-slate-600 dark:text-slate-200'}`}>
+              ? 'border-brand bg-brand text-on-brand'
+              : 'border-line text-ink'}`}>
             {text}
           </button>
         ))}
@@ -62,10 +62,10 @@ export default function LogModal({ kind, busy, error, onClose, onSave }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <form onSubmit={submit} role="dialog" aria-modal="true" aria-label={`Log ${TITLES[kind]}`}
-        className="relative max-h-[92vh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-slate-900 dark:bg-slate-800 dark:text-slate-100 sm:rounded-3xl">
+        className="relative max-h-[92vh] w-full max-w-md space-y-5 overflow-y-auto rounded-t-3xl bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-ink sm:rounded-3xl">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">{TITLES[kind]}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="h-11 w-11 text-2xl text-slate-500 dark:text-slate-300">×</button>
+          <button type="button" onClick={onClose} aria-label="Close" className="h-11 w-11 text-2xl text-soft">×</button>
         </div>
 
         <Choices label="When" value={customTime ? 'custom' : 'now'} onChange={v => setCustomTime(v === 'custom')}
@@ -91,7 +91,7 @@ export default function LogModal({ kind, busy, error, onClose, onSave }) {
           <Choices label="Side" value={side} onChange={setSide} options={[['left', 'Left'], ['right', 'Right'], ['both', 'Both']]} />
         )}
         {kind === 'diaper' && (
-          <Choices label="Type" value={nappy} onChange={setNappy} options={[['wet', '💧 Wet'], ['dirty', '💩 Dirty'], ['both', 'Both']]} />
+          <Choices label="Type" value={nappy} onChange={setNappy} options={[['wet', 'Wet'], ['dirty', 'Dirty'], ['both', 'Both']]} />
         )}
 
         {PRESETS[kind] && (
@@ -103,10 +103,10 @@ export default function LogModal({ kind, busy, error, onClose, onSave }) {
           </div>
         )}
 
-        {error && <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-300">{error}</p>}
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
 
         <button type="submit" disabled={busy}
-          className="w-full rounded-2xl bg-cyan-400 py-4 text-lg font-bold text-slate-900 disabled:opacity-60">
+          className="w-full rounded-2xl bg-brand py-4 text-lg font-bold text-on-brand disabled:opacity-60">
           {busy ? 'Saving…' : 'Save'}
         </button>
       </form>

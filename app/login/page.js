@@ -27,12 +27,12 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="text-4xl mb-3">🌿</div>
-          <h1 className="text-2xl font-semibold text-slate-100">Sakina Dashboard</h1>
-          <p className="text-sm text-slate-400 mt-1">Baby sleep · feed · diaper patterns</p>
+          <img src="/icon-180.png" alt="" width="72" height="72" className="mx-auto mb-4 rounded-2xl" />
+          <h1 className="font-title text-3xl text-ink">Sakina</h1>
+          <p className="mt-1 text-soft">Sleep, feeds and nappies</p>
         </div>
 
         <form onSubmit={submit} className="space-y-4">
@@ -42,15 +42,15 @@ export default function Login() {
             value={pw}
             onChange={e => setPw(e.target.value)}
             autoFocus
-            className="w-full px-4 py-3 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 text-base"
+            className="w-full px-4 py-3 rounded-xl border border-line bg-surface text-base text-ink placeholder:text-soft"
           />
-          {err && <p className="text-red-400 text-sm">{err}</p>}
+          {err && <p className="text-sm font-semibold text-danger">{err}</p>}
           <button
             type="submit"
             disabled={busy || !pw}
-            className="w-full py-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium transition-colors"
+            className="w-full py-3 rounded-xl bg-brand text-base font-bold text-on-brand disabled:opacity-50"
           >
-            {busy ? 'Checking…' : 'Enter'}
+            {busy ? 'Checking…' : 'Log in'}
           </button>
         </form>
       </div>

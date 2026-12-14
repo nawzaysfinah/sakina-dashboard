@@ -9,8 +9,7 @@
   },
   "dependencies": {
     "next": "14.2.5",
-    "@supabase/supabase-js": "2.45.4",
-    "recharts": "2.12.7"
+    "@supabase/supabase-js": "2.45.4"
   },
   "devDependencies": {
     "tailwindcss": "3.4.1",

@@ -2,22 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+/* Palette comes from the Sakina website: krem, hijau, coklat, tembaga. */
+:root {
+  color-scheme: light dark;
+
+  --page: #f5efe0;
+  --surface: #fafaf7;
+  --line: #e0d3bd;
+  --ink: #2c2016;
+  --soft: #6b5e52;
+  --brand: #2d5016;
+  --on-brand: #f5efe0;
+  --leaf: #8fb87a;
+  --danger: #9b2335;
+  --night: #ebe2cf;
+
+  /* Chart marks, checked for colour-blind separation in each mode */
+  --sleep: #4a7c2f;
+  --nursing: #993556;
+  --bottle: #d4975a;
+  --nappy: #185fa5;
+  --pump: #6b4e3d;
+
+  --card-sleep: #2d5016;
+  --card-nursing: #993556;
+  --card-bottle: #d4975a;
+  --card-nappy: #185fa5;
+  --card-pump: #6b4e3d;
+  --on-card: #f5efe0;
+  --on-bottle: #2c2016;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #000000;
+    --surface: #151c10;
+    --line: #2f3a25;
+    --ink: #e8dcca;
+    --soft: #a89f8c;
+    --brand: #8fb87a;
+    --on-brand: #16200f;
+    --danger: #e08a8a;
+    --night: #1c2516;
+
+    --sleep: #4a7c2f;
+    --nursing: #cf6088;
+    --bottle: #cc8f50;
+    --nappy: #4c8bcb;
+    --pump: #a88468;
+
+    --card-sleep: #2d5016;
+    --card-nursing: #7a2a45;
+    --card-bottle: #80491b;
+    --card-nappy: #164a80;
+    --card-pump: #4f3a2d;
+    --on-card: #e8dcca;
+    --on-bottle: #e8dcca;
+  }
+}
 
 body {
-  background-color: #030712;
-  color: #f1f5f9;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--page);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* iOS tints the status bar and overscroll area from the body background. */
-html:has([data-home]) { color-scheme: light dark; }
-body:has([data-home]) { background-color: #ecfeff; }
-@media (prefers-color-scheme: dark) {
-  body:has([data-home]) { background-color: #0f172a; }
-}
-
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #0f172a; }
-::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }

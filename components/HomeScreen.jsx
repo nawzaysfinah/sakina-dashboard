@@ -1,15 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import ActivityCard from './ActivityCard';
+import BottomNav from './BottomNav';
 import LogModal from './LogModal';
-import { ago, clock, dayLabel, span } from '../lib/time';
+import { ago, clock, dayLabel, mins, span } from '../lib/time';
 
 const POLL_MS = 30 * 1000;
 const WHO_KEY = 'sakina_logged_by';
 
-const join = (...parts) => parts.filter(Boolean).join(' • ');
+const join = (...parts) => parts.filter(Boolean).join(', ');
 
 function describe({ last, openSleep, today }, now) {
   const s = last.sleep, l = last.latch, b = last.bottle, d = last.diaper, p = last.pump;
@@ -17,27 +17,27 @@ function describe({ last, openSleep, today }, now) {
   const nappy = d && [d.detail?.wet && 'Wet', d.detail?.dirty && 'Dirty'].filter(Boolean).join(' + ');
   return {
     sleep: [
-      openSleep ? `Asleep ${span(now - new Date(openSleep.start_at))} • since ${clock(openSleep.start_at)}`
+      openSleep ? `Asleep ${span(now - new Date(openSleep.start_at))}, since ${clock(openSleep.start_at)}`
         : s && join(`Awake ${span(now - new Date(s.end_at))}`, `slept ${span(new Date(s.end_at) - new Date(s.start_at))}`),
-      today.sleepMs > 0 && `Today ${span(today.sleepMs)}`,
+      today.sleep > 0 && `Today ${mins(today.sleep)}`,
     ],
     latch: [
       l && ago(l.start_at, now),
       l && join(l.detail.duration_min && `${l.detail.duration_min}m`, l.detail.side),
-      today.latches > 0 && join(`Today ${today.latches}×`, today.latchMin > 0 && span(today.latchMin * 60000)),
+      today.nursing > 0 && join(`Today ${today.nursing}×`, today.nursingMin > 0 && mins(today.nursingMin)),
     ],
     bottle: [
       b && ago(b.start_at, now),
       b && join(b.detail?.amount_ml && `${b.detail.amount_ml}ml`, milk),
-      today.bottles > 0 && join(`Today ${today.bottles}×`, today.bottleMl > 0 && `${today.bottleMl}ml`),
+      today.bottle + today.untyped > 0 && join(`Today ${today.bottle + today.untyped}×`, today.milk > 0 && `${today.milk}ml`),
     ],
     diaper: [
       d && join(ago(d.start_at, now), nappy),
-      today.wet + today.dirty > 0 && `Today ${today.wet} wet • ${today.dirty} dirty`,
+      today.nappies > 0 && `Today ${today.wet} wet, ${today.dirty} dirty`,
     ],
     pump: [
       p && join(ago(p.start_at, now), p.detail?.total_ml && `${p.detail.total_ml}ml`),
-      today.pumps > 0 && join(`Today ${today.pumps}×`, today.pumpMl > 0 && `${today.pumpMl}ml`),
+      today.pumps > 0 && join(`Today ${today.pumps}×`, today.pumped > 0 && `${today.pumped}ml`),
     ],
   };
 }
@@ -110,18 +110,18 @@ export default function HomeScreen({ initialData }) {
   const { openSleep, nextFeedAt } = data;
 
   return (
-    <div data-home className="min-h-screen bg-cyan-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100" style={{ colorScheme: 'light dark' }}>
+    <div className="min-h-screen">
       <div className="mx-auto max-w-lg px-4 pb-28">
         <header className="flex items-center justify-between py-4">
           <div>
-            <h1 className="text-xl font-bold">🌿 {data.babyName}</h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{dayLabel(now)}</p>
+            <h1 className="font-title text-2xl">{data.babyName}</h1>
+            <p className="text-sm text-soft">{dayLabel(now)}</p>
           </div>
           {data.caregivers.length > 1 && (
-            <label className="text-sm text-slate-600 dark:text-slate-300">
+            <label className="text-sm text-soft">
               Logging as{' '}
               <select value={who} onChange={e => { setWho(e.target.value); localStorage.setItem(WHO_KEY, e.target.value); }}
-                className="ml-1 rounded-lg bg-white px-2 py-2 text-base font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                className="ml-1 rounded-lg bg-surface px-2 py-2 text-base font-semibold text-ink">
                 <option value="" disabled>Choose</option>
                 {data.caregivers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -129,42 +129,37 @@ export default function HomeScreen({ initialData }) {
           )}
         </header>
 
-        {stale && <p role="status" className="mb-3 rounded-xl bg-amber-200 px-4 py-2 text-sm font-semibold text-slate-900">Can’t refresh. This may be out of date.</p>}
+        {stale && <p role="status" className="mb-3 rounded-xl border border-danger px-4 py-2 text-sm font-semibold text-danger">Can’t refresh. This may be out of date.</p>}
 
         {nextFeedAt && (
-          <section className="mb-3 overflow-hidden rounded-2xl bg-white dark:bg-slate-800">
-            <h2 className="inline-block rounded-br-2xl bg-lime-400 px-4 py-2 text-sm font-bold text-slate-900">Next feed</h2>
+          <section className="mb-3 overflow-hidden rounded-2xl bg-surface">
+            <h2 className="inline-block rounded-br-2xl bg-leaf px-4 py-2 text-sm font-bold text-[#2c2016]">Next feed</h2>
             <div className="px-4 pb-4 pt-2">
               <p className="text-lg font-bold">{nextFeedAt > now ? `In ${span(nextFeedAt - now)}` : 'Due now'}</p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">Predicted near <strong>{clock(nextFeedAt)}</strong></p>
+              <p className="text-sm text-soft">Predicted near <strong>{clock(nextFeedAt)}</strong></p>
             </div>
           </section>
         )}
 
         <main className="space-y-3">
-          <ActivityCard icon="🌙" label="Sleep" color="bg-cyan-400" {...card('sleep')}
+          <ActivityCard icon="sleep" label="Sleep" color="bg-card-sleep text-on-card" {...card('sleep')}
             onClick={() => open(openSleep ? 'wake' : 'sleep')}
             action={openSleep && { label: 'Woke up now', busy, onClick: () => save({ kind: 'wake', at: new Date().toISOString() }) }} />
           <div className="grid grid-cols-2 gap-3">
-            <ActivityCard icon="🤱" label="Nursing" color="bg-orange-400" {...card('latch')} />
-            <ActivityCard icon="🍼" label="Bottle" color="bg-orange-400" {...card('bottle')} />
+            <ActivityCard narrow icon="nursing" label="Nursing" color="bg-card-nursing text-on-card" {...card('latch')} />
+            <ActivityCard narrow icon="bottle" label="Bottle" color="bg-card-bottle text-on-bottle" {...card('bottle')} />
           </div>
-          <ActivityCard icon="🧷" label="Nappy" color="bg-amber-300" {...card('diaper')} />
-          {data.pro && <ActivityCard icon="🥛" label="Pumping" color="bg-violet-400" {...card('pump')} />}
+          <ActivityCard icon="nappy" label="Nappy" color="bg-card-nappy text-on-card" {...card('diaper')} />
+          {data.pro && <ActivityCard icon="pump" label="Pumping" color="bg-card-pump text-on-card" {...card('pump')} />}
         </main>
-        {error && !modal && <p role="alert" className="mt-3 text-center font-semibold text-red-700 dark:text-red-300">{error}</p>}
+        {error && !modal && <p role="alert" className="mt-3 text-center font-semibold text-danger">{error}</p>}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-700 dark:bg-slate-800">
-        <div className="mx-auto flex max-w-lg text-center text-sm font-semibold">
-          <span aria-current="page" className="flex-1 py-3 text-cyan-700 dark:text-cyan-300">🏠 Home</span>
-          <Link href="/dashboard/analytics" className="flex-1 py-3 text-slate-600 dark:text-slate-300">📊 Reports</Link>
-        </div>
-      </nav>
+      <BottomNav active="home" />
 
       {modal && <LogModal kind={modal} busy={busy} error={error} onClose={close} onSave={save} />}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 text-center">
-        {toast && <span className="rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white dark:bg-white dark:text-slate-900">{toast}</span>}
+        {toast && <span className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-page">{toast}</span>}
       </div>
     </div>
   );
