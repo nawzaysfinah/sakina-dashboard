@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 export async function POST(req) {
   const { password } = await req.json();
-  if (password !== process.env.DASHBOARD_PASSWORD) {
+  if (!process.env.DASHBOARD_PASSWORD || !process.env.DASHBOARD_TOKEN || password !== process.env.DASHBOARD_PASSWORD) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   const res = NextResponse.json({ ok: true });

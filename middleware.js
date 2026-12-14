@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
+import { isAuthed } from './lib/auth';
 
 export function middleware(request) {
-  const auth = request.cookies.get('dash_auth');
-  if (auth?.value !== process.env.DASHBOARD_TOKEN) {
-    return NextResponse.redirect(new URL('/login', request.url));
+  if (isAuthed(request.cookies.get('dash_auth')?.value)) return NextResponse.next();
+  if (request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Please log in again' }, { status: 401 });
   }
-  return NextResponse.next();
+  return NextResponse.redirect(new URL('/login', request.url));
 }
 
-export const config = { matcher: ['/dashboard/:path*'] };
+export const config = { matcher: ['/dashboard/:path*', '/api/today', '/api/log'] };

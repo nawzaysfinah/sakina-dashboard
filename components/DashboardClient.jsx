@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { buildHeatmap, buildTimeline, buildWeekly, buildClock, sgtRowDate, sgtCalDate } from '../lib/transform';
 import SleepHeatmap  from './SleepHeatmap';
 import DailyTimeline from './DailyTimeline';
@@ -40,6 +41,7 @@ export default function DashboardClient({ events, babyName }) {
       {/* Header */}
       <div className="border-b border-slate-800 px-4 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
+          <Link href="/dashboard" className="inline-block text-sm text-indigo-300 hover:text-indigo-200 mb-2">← Home</Link>
           <div className="flex items-center gap-2">
             <span className="text-2xl">🌿</span>
             <h1 className="text-xl font-semibold">{babyName} · Dashboard</h1>
