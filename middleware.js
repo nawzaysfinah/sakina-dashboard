@@ -9,4 +9,4 @@ export function middleware(request) {
   return NextResponse.redirect(new URL('/login', request.url));
 }
 
-export const config = { matcher: ['/dashboard/:path*', '/api/today', '/api/log'] };
+export const config = { matcher: ['/dashboard/:path*', '/api/today', '/api/log', '/api/sleep-guess'] };

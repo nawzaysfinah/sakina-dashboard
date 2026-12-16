@@ -27,10 +27,11 @@ function Choices({ label, options, value, onChange }) {
   );
 }
 
-export default function LogModal({ kind, busy, error, onClose, onSave }) {
-  const [customTime, setCustomTime] = useState(false);
-  const [time, setTime]     = useState(() => toSgtInput(Date.now()));
-  const [wakeTime, setWake] = useState('');
+// `initial` pre-fills times, e.g. { at, endAt } when correcting a sleep guess.
+export default function LogModal({ kind, busy, error, onClose, onSave, initial }) {
+  const [customTime, setCustomTime] = useState(!!initial);
+  const [time, setTime]     = useState(() => toSgtInput(initial?.at ?? Date.now()));
+  const [wakeTime, setWake] = useState(() => (initial?.endAt ? toSgtInput(initial.endAt) : ''));
   const [milk, setMilk]     = useState('formula');
   const [side, setSide]     = useState('');
   const [nappy, setNappy]   = useState('wet');

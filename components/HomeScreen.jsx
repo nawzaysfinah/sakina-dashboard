@@ -51,6 +51,8 @@ export default function HomeScreen({ initialData }) {
   const [stale, setStale] = useState(false);
   const [toast, setToast] = useState('');
   const [who, setWho]     = useState('');
+  const [initial, setInitial] = useState(null);
+  const [hidden, setHidden] = useState(() => new Set());
   const toastTimer        = useRef();
 
   const refresh = useCallback(async () => {
@@ -79,8 +81,21 @@ export default function HomeScreen({ initialData }) {
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
   }, [refresh]);
 
-  const open  = (kind) => { setError(''); setModal(kind); };
+  const open  = (kind, prefill = null) => { setError(''); setInitial(prefill); setModal(kind); };
   const close = useCallback(() => setModal(null), []);
+
+  async function notAsleep(key) {
+    setHidden(prev => new Set(prev).add(key));
+    try {
+      const res = await fetch('/api/sleep-guess', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+    } catch (e) {
+      setHidden(prev => { const next = new Set(prev); next.delete(key); return next; });
+      setError(e.message || 'No connection. Nothing was saved');
+    }
+  }
 
   async function save(body) {
     setBusy(true);
@@ -108,6 +123,7 @@ export default function HomeScreen({ initialData }) {
   const lines = describe(data, now);
   const card  = (kind) => ({ lines: lines[kind].some(Boolean) ? lines[kind] : ['Tap to log'], onClick: () => open(kind) });
   const { openSleep, nextFeedAt } = data;
+  const guesses = (data.sleepGuesses || []).filter(g => !hidden.has(g.key));
 
   return (
     <div className="min-h-screen">
@@ -141,6 +157,29 @@ export default function HomeScreen({ initialData }) {
           </section>
         )}
 
+        {guesses.length > 0 && (() => {
+          // One at a time, newest first, so the logging buttons stay in reach.
+          const g = guesses[0];
+          return (
+            <section aria-labelledby="guess-title" className="mb-3 rounded-2xl border-2 border-card-sleep bg-surface p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="guess-title" className="text-lg font-bold">Was {data.babyName} asleep?</h2>
+                {guesses.length > 1 && <span className="text-sm text-soft">{guesses.length - 1} more to check</span>}
+              </div>
+              <p className="mt-1 text-xl font-bold">{clock(g.start)} – {clock(g.end)} <span className="text-base font-medium text-soft">({mins(g.minutes)})</span></p>
+              <p className="text-sm text-soft">Nothing logged {g.reason}.</p>
+              <button disabled={busy} onClick={() => save({ kind: 'sleep', at: new Date(g.start).toISOString(), endAt: new Date(g.end).toISOString() })}
+                className="mt-3 min-h-[3rem] w-full rounded-xl bg-brand font-bold text-on-brand disabled:opacity-50">Yes, log it</button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button onClick={() => open('sleep', { at: g.start, endAt: g.end })}
+                  className="min-h-[3rem] rounded-xl border border-line font-semibold">Change times</button>
+                <button onClick={() => notAsleep(g.key)}
+                  className="min-h-[3rem] rounded-xl border border-line font-semibold text-soft">Not asleep</button>
+              </div>
+            </section>
+          );
+        })()}
+
         <main className="space-y-3">
           <ActivityCard icon="sleep" label="Sleep" color="bg-card-sleep text-on-card" {...card('sleep')}
             onClick={() => open(openSleep ? 'wake' : 'sleep')}
@@ -157,7 +196,7 @@ export default function HomeScreen({ initialData }) {
 
       <BottomNav active="home" />
 
-      {modal && <LogModal kind={modal} busy={busy} error={error} onClose={close} onSave={save} />}
+      {modal && <LogModal kind={modal} initial={initial} busy={busy} error={error} onClose={close} onSave={save} />}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 text-center">
         {toast && <span className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-page">{toast}</span>}
       </div>
