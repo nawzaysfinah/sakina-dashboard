@@ -11,7 +11,18 @@ const WHO_KEY = 'sakina_logged_by';
 
 const join = (...parts) => parts.filter(Boolean).join(', ');
 
-function describe({ last, openSleep, today }, now) {
+const STALE_MS = 30 * 60 * 1000; // matches STALE_TIMER_MIN in lib/tummyTime.js
+
+function tummyLines(t, now) {
+  if (!t) return [];
+  if (t.running) return [`On tummy ${span(now - new Date(t.running.start_at))}, since ${clock(t.running.start_at)}`, `Today ${t.minutes} of ${t.goal} min`];
+  return [
+    `Today ${t.minutes} of ${t.goal} min${t.minutes >= t.goal ? ' 🎉' : ''}`,
+    t.last && `Last ${ago(t.last.end_at, now)}, ${Math.max(1, Math.round((new Date(t.last.end_at) - new Date(t.last.start_at)) / 60000))} min`,
+  ];
+}
+
+function describe({ last, openSleep, today, tummy }, now) {
   const s = last.sleep, l = last.latch, b = last.bottle, d = last.diaper, p = last.pump;
   const milk = { formula: 'Formula', breast: 'Breast milk' }[b?.detail?.type];
   const nappy = d && [d.detail?.wet && 'Wet', d.detail?.dirty && 'Dirty'].filter(Boolean).join(' + ');
@@ -35,6 +46,7 @@ function describe({ last, openSleep, today }, now) {
       d && join(ago(d.start_at, now), nappy),
       today.nappies > 0 && `Today ${today.wet} wet, ${today.dirty} dirty`,
     ],
+    tummy: tummyLines(tummy, now),
     pump: [
       p && join(ago(p.start_at, now), p.detail?.total_ml && `${p.detail.total_ml}ml`),
       today.pumps > 0 && join(`Today ${today.pumps}×`, today.pumped > 0 && `${today.pumped}ml`),
@@ -123,6 +135,11 @@ export default function HomeScreen({ initialData }) {
   const lines = describe(data, now);
   const card  = (kind) => ({ lines: lines[kind].some(Boolean) ? lines[kind] : ['Tap to log'], onClick: () => open(kind) });
   const { openSleep, nextFeedAt } = data;
+  const tummyRun = data.tummy?.running;
+  // A timer left running for a while: ask how long it really was.
+  const stopTummy = () => (now - new Date(tummyRun.start_at) > STALE_MS
+    ? open('tummy_end')
+    : save({ kind: 'tummy_end', at: new Date().toISOString() }));
   const guesses = (data.sleepGuesses || []).filter(g => !hidden.has(g.key));
 
   return (
@@ -189,6 +206,13 @@ export default function HomeScreen({ initialData }) {
             <ActivityCard narrow icon="bottle" label="Bottle" color="bg-card-bottle text-on-bottle" {...card('bottle')} />
           </div>
           <ActivityCard icon="nappy" label="Nappy" color="bg-card-nappy text-on-card" {...card('diaper')} />
+          {data.tummy && (
+            <ActivityCard icon="tummy" label="Tummy time" color="bg-card-tummy text-on-card" actionText="text-card-tummy"
+              lines={lines.tummy} onClick={() => (tummyRun ? stopTummy() : open('tummy'))}
+              action={tummyRun
+                ? { label: 'Done', busy, onClick: stopTummy }
+                : { label: 'Start timer', busy, onClick: () => save({ kind: 'tummy', at: new Date().toISOString() }) }} />
+          )}
           {data.pro && <ActivityCard icon="pump" label="Pumping" color="bg-card-pump text-on-card" {...card('pump')} />}
         </main>
         {error && !modal && <p role="alert" className="mt-3 text-center font-semibold text-danger">{error}</p>}

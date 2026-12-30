@@ -14,10 +14,11 @@ const RANGES = [['day', 'Day'], [7, '7 days'], [14, '14 days'], [30, '30 days']]
 const HOUR_STEPS  = [4, 8, 12, 16, 20, 24].map(h => h * 60);
 const COUNT_STEPS = [4, 8, 12, 16, 20];
 const ML_STEPS    = [100, 200, 400, 600, 800, 1000, 1200];
+const MIN_STEPS   = [15, 30, 45, 60, 90, 120];
 
 const round1 = (n) => String(Math.round(n * 10) / 10);
 
-export default function ReportsScreen({ now, days, names }) {
+export default function ReportsScreen({ now, days, names, tummyGoal }) {
   const [range, setRange]       = useState(7);
   const [selected, setSelected] = useState(null);
   const [dayIndex, setDayIndex] = useState(days.length - 1);
@@ -45,7 +46,7 @@ export default function ReportsScreen({ now, days, names }) {
         ? <DayView day={days[dayIndex]} names={names} now={now}
             onPrev={dayIndex > 0 ? () => setDayIndex(dayIndex - 1) : null}
             onNext={dayIndex < days.length - 1 ? () => setDayIndex(dayIndex + 1) : null} />
-        : <Trends key={range} all={days} range={range} selected={selected} onSelect={setSelected}
+        : <Trends key={range} all={days} range={range} selected={selected} onSelect={setSelected} tummyGoal={tummyGoal}
             hidden={hidden} onToggle={toggle} onOpenDay={openDay} />}
 
       <BottomNav active="reports">
@@ -62,7 +63,7 @@ export default function ReportsScreen({ now, days, names }) {
   );
 }
 
-function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay }) {
+function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay, tummyGoal }) {
   const { days, avg, prev } = useMemo(() => {
     const shown = all.slice(-range);
     return { days: shown, avg: average(shown), prev: average(all.slice(-range * 2 + 1, -range)) };
@@ -126,6 +127,14 @@ function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay })
           facts={[has('nappies') && `${round1(v.wet)} wet, ${round1(v.dirty)} dirty`, change('nappies', round1, 0.3)]}
           series={[{ key: 'nappies', color: 'nappy' }]} steps={COUNT_STEPS} axis={n => n} />
 
+        {days.some(d => d.totals.tummy > 0) && (
+          <MetricSection {...common} icon="tummy" title="Tummy time" value={has('tummy') ? mins(Math.round(v.tummy)) : null}
+            facts={[tummyGoal && `Goal for this age: about ${tummyGoal} min a day`,
+                    !day && has('tummy') && 'Average of the days with tummy time logged',
+                    change('tummy', n => mins(Math.round(n)), 5)]}
+            series={[{ key: 'tummy', color: 'tummy' }]} steps={MIN_STEPS} axis={n => `${n}m`} />
+        )}
+
         <NumbersTable days={days} />
       </div>
     </>
@@ -136,6 +145,7 @@ function NumbersTable({ days }) {
   const cols = [
     ['Sleep', t => t.sleep ? mins(t.sleep) : '–'], ['Feeds', t => t.feeds || '–'], ['Nursing', t => t.nursingMin ? mins(t.nursingMin) : '–'],
     ['Milk', t => t.milk ? `${t.milk}ml` : '–'], ['Wet', t => t.nappies ? t.wet : '–'], ['Dirty', t => t.nappies ? t.dirty : '–'],
+    ...(days.some(d => d.totals.tummy) ? [['Tummy', t => t.tummy ? mins(t.tummy) : '–']] : []),
   ];
   return (
     <details className="border-t border-line">

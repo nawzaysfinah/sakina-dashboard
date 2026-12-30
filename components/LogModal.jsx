@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { fromSgtInput, toSgtInput } from '../lib/time';
 
-const TITLES = { sleep: 'Sleep', wake: 'Wake up', latch: 'Nursing', bottle: 'Bottle', diaper: 'Nappy', pump: 'Pumping' };
-const PRESETS = { latch: [5, 10, 15, 20, 30], bottle: [30, 60, 90, 120, 150], pump: [30, 60, 90, 120, 150] };
+const TITLES = { sleep: 'Sleep', wake: 'Wake up', latch: 'Nursing', bottle: 'Bottle', diaper: 'Nappy', pump: 'Pumping', tummy: 'Tummy time', tummy_end: 'How long was it?' };
+const PRESETS = { latch: [5, 10, 15, 20, 30], bottle: [30, 60, 90, 120, 150], pump: [30, 60, 90, 120, 150], tummy: [3, 5, 10, 15, 20], tummy_end: [3, 5, 10, 15, 20] };
+const MINUTE_KINDS = ['latch', 'tummy', 'tummy_end'];
 
 const INPUT = 'w-full rounded-xl border border-line bg-page px-3 py-3 text-base text-ink placeholder:text-soft';
 const LABEL = 'mb-2 block text-sm font-semibold text-soft';
@@ -36,6 +37,7 @@ export default function LogModal({ kind, busy, error, onClose, onSave, initial }
   const [side, setSide]     = useState('');
   const [nappy, setNappy]   = useState('wet');
   const [amount, setAmount] = useState('');
+  const [localError, setLocalError] = useState('');
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -45,6 +47,15 @@ export default function LogModal({ kind, busy, error, onClose, onSave, initial }
 
   function submit(e) {
     e.preventDefault();
+    if (kind === 'tummy_end') return onSave({ kind, at: new Date().toISOString(), minutes: amount });
+    if (kind === 'tummy') {
+      // No length: start the timer now. A length: a session that's finished.
+      const minutes = Number(amount);
+      if (!minutes && customTime) { setLocalError('Choose how long it lasted'); return; }
+      if (!minutes) return onSave({ kind, at: new Date().toISOString() });
+      const start = customTime && time ? fromSgtInput(time).getTime() : Date.now() - minutes * 60000;
+      return onSave({ kind, at: new Date(start).toISOString(), endAt: new Date(start + minutes * 60000).toISOString() });
+    }
     const body = {
       kind: kind === 'latch' || kind === 'bottle' ? 'feed' : kind,
       at: (customTime && time ? fromSgtInput(time) : new Date()).toISOString(),
@@ -57,7 +68,8 @@ export default function LogModal({ kind, busy, error, onClose, onSave, initial }
     onSave(body);
   }
 
-  const unit = kind === 'latch' ? 'min' : 'ml';
+  const unit = MINUTE_KINDS.includes(kind) ? 'min' : 'ml';
+  const startsTimer = kind === 'tummy' && !customTime && !Number(amount);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -69,12 +81,16 @@ export default function LogModal({ kind, busy, error, onClose, onSave, initial }
           <button type="button" onClick={onClose} aria-label="Close" className="h-11 w-11 text-2xl text-soft">×</button>
         </div>
 
-        <Choices label="When" value={customTime ? 'custom' : 'now'} onChange={v => setCustomTime(v === 'custom')}
-          options={[['now', 'Now'], ['custom', 'Enter time']]} />
+        {kind === 'tummy_end' && <p className="text-soft">The timer is still running. Tap how long the tummy time really lasted.</p>}
+
+        {kind !== 'tummy_end' && (
+          <Choices label="When" value={customTime ? 'custom' : 'now'} onChange={v => setCustomTime(v === 'custom')}
+            options={kind === 'tummy' ? [['now', 'Just now'], ['custom', 'Earlier']] : [['now', 'Now'], ['custom', 'Enter time']]} />
+        )}
 
         {customTime && (
           <label className="block">
-            <span className={LABEL}>{kind === 'sleep' ? 'Fell asleep' : 'Time'}</span>
+            <span className={LABEL}>{kind === 'sleep' ? 'Fell asleep' : kind === 'tummy' ? 'Started at' : 'Time'}</span>
             <input type="datetime-local" required value={time} onChange={e => setTime(e.target.value)} className={INPUT} />
           </label>
         )}
@@ -97,18 +113,19 @@ export default function LogModal({ kind, busy, error, onClose, onSave, initial }
 
         {PRESETS[kind] && (
           <div className="space-y-2">
-            <Choices label={`${kind === 'latch' ? 'Duration' : 'Amount'} (${unit}, optional)`} value={amount} onChange={setAmount}
+            <Choices label={kind === 'tummy' ? (customTime ? 'How long (min)' : 'How long (min). Leave empty to start a timer') : `${MINUTE_KINDS.includes(kind) ? 'Duration' : 'Amount'} (${unit}${kind === 'tummy_end' ? '' : ', optional'})`}
+              value={amount} onChange={v => { setLocalError(''); setAmount(v === amount ? '' : v); }}
               options={PRESETS[kind].map(n => [String(n), String(n)])} />
             <input type="number" inputMode="numeric" min="1" aria-label={`Other ${unit}`} placeholder={`Other ${unit}`}
-              value={amount} onChange={e => setAmount(e.target.value)} className={INPUT} />
+              value={amount} onChange={e => { setLocalError(''); setAmount(e.target.value); }} className={INPUT} />
           </div>
         )}
 
-        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+        {(localError || error) && <p role="alert" className="text-sm font-semibold text-danger">{localError || error}</p>}
 
-        <button type="submit" disabled={busy}
+        <button type="submit" disabled={busy || (kind === 'tummy_end' && !Number(amount))}
           className="w-full rounded-2xl bg-brand py-4 text-lg font-bold text-on-brand disabled:opacity-60">
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? 'Saving…' : startsTimer ? 'Start timer' : 'Save'}
         </button>
       </form>
     </div>

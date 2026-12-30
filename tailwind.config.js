@@ -7,8 +7,8 @@ module.exports = {
     extend: {
       colors: Object.fromEntries([
         'page', 'surface', 'line', 'ink', 'soft', 'brand', 'on-brand', 'leaf', 'danger', 'night',
-        'sleep', 'nursing', 'bottle', 'nappy', 'pump',
-        'card-sleep', 'card-nursing', 'card-bottle', 'card-nappy', 'card-pump', 'on-card', 'on-bottle',
+        'sleep', 'nursing', 'bottle', 'nappy', 'pump', 'tummy',
+        'card-sleep', 'card-nursing', 'card-bottle', 'card-nappy', 'card-pump', 'card-tummy', 'on-card', 'on-bottle',
       ].map(name => [name, token(name)])),
       fontFamily: { sans: ['var(--font-sans)', 'system-ui', 'sans-serif'], title: ['var(--font-title)', 'serif'] },
     },

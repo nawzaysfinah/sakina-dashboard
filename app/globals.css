@@ -23,12 +23,14 @@
   --bottle: #d4975a;
   --nappy: #185fa5;
   --pump: #6b4e3d;
+  --tummy: #6a4f9c;
 
   --card-sleep: #2d5016;
   --card-nursing: #993556;
   --card-bottle: #d4975a;
   --card-nappy: #185fa5;
   --card-pump: #6b4e3d;
+  --card-tummy: #5d4590;
   --on-card: #f5efe0;
   --on-bottle: #2c2016;
 }
@@ -50,12 +52,14 @@
     --bottle: #cc8f50;
     --nappy: #4c8bcb;
     --pump: #a88468;
+    --tummy: #a68fd6;
 
     --card-sleep: #2d5016;
     --card-nursing: #7a2a45;
     --card-bottle: #80491b;
     --card-nappy: #164a80;
     --card-pump: #4f3a2d;
+    --card-tummy: #45336d;
     --on-card: #e8dcca;
     --on-bottle: #e8dcca;
   }

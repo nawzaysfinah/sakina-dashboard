@@ -1,6 +1,6 @@
 import Icon from './icons';
 
-export default function ActivityCard({ icon, label, color, lines, onClick, action, narrow }) {
+export default function ActivityCard({ icon, label, color, lines, onClick, action, narrow, actionText = 'text-card-sleep' }) {
   return (
     <div className={`relative overflow-hidden rounded-2xl ${color}`}>
       <Icon name={icon} strokeWidth={1.2} className={`pointer-events-none absolute ${narrow ? '-bottom-7 -left-9 h-24 w-24 opacity-20' : '-bottom-5 -left-5 h-28 w-28 opacity-30'}`} />
@@ -12,7 +12,7 @@ export default function ActivityCard({ icon, label, color, lines, onClick, actio
       </button>
       {action && (
         <button onClick={action.onClick} disabled={action.busy}
-          className="relative mx-4 mb-4 block w-[calc(100%-2rem)] rounded-xl bg-on-card py-3 font-bold text-card-sleep disabled:opacity-60">
+          className={`relative mx-4 mb-4 block w-[calc(100%-2rem)] rounded-xl bg-on-card py-3 font-bold ${actionText} disabled:opacity-60`}>
           {action.label}
         </button>
       )}

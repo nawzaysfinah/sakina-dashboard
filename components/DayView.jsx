@@ -11,6 +11,9 @@ function describe(e, now) {
     return { icon: 'nappy', title: e.wet && e.dirty ? 'Wet and dirty nappy' : e.dirty ? 'Dirty nappy' : 'Wet nappy' };
   }
   if (e.kind === 'pump') return { icon: 'pump', title: e.ml ? `Pumped ${e.ml}ml` : 'Pumped' };
+  if (e.kind === 'tummy') {
+    return { icon: 'tummy', title: `Tummy time ${mins(e.mins)}`, note: e.end ? `${clock(e.at)} to ${clock(e.end)}` : 'Timer still running' };
+  }
   if (e.type === 'latch') {
     return { icon: 'nursing', title: e.mins ? `Nursed ${mins(e.mins)}` : 'Nursed', note: e.side && (e.side === 'both' ? 'Both sides' : `${e.side === 'left' ? 'Left' : 'Right'} side`) };
   }
@@ -25,6 +28,7 @@ export default function DayView({ day, names, now, onPrev, onNext }) {
     ['Feeds', t.feeds || '–', t.nursingMin > 0 && `Nursing ${mins(t.nursingMin)}`],
     ['Milk', t.milk ? `${t.milk}ml` : '–', t.formula > 0 && t.breast > 0 && `${t.formula} formula, ${t.breast} breast`],
     ['Nappies', t.nappies || '–', t.nappies > 0 && `${t.wet} wet, ${t.dirty} dirty`],
+    ...(t.tummy > 0 ? [['Tummy time', mins(t.tummy), `${t.tummySessions} session${t.tummySessions === 1 ? '' : 's'}`]] : []),
   ];
   const entries = [...day.entries].reverse();
   const arrow = 'flex h-12 w-12 items-center justify-center rounded-full text-brand disabled:opacity-25';
@@ -52,7 +56,7 @@ export default function DayView({ day, names, now, onPrev, onNext }) {
 
       <dl className="mt-5 grid grid-cols-2 gap-px border-y border-line bg-line">
         {stats.map(([label, value, note]) => (
-          <div key={label} className="bg-surface px-4 py-3">
+          <div key={label} className="bg-surface px-4 py-3 [&:last-child:nth-child(odd)]:col-span-2">
             <dt className="text-sm text-soft">{label}</dt>
             <dd className="text-2xl font-bold">{value}</dd>
             {note && <dd className="text-sm text-soft">{note}</dd>}
