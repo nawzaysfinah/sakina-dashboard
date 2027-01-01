@@ -15,10 +15,11 @@ const HOUR_STEPS  = [4, 8, 12, 16, 20, 24].map(h => h * 60);
 const COUNT_STEPS = [4, 8, 12, 16, 20];
 const ML_STEPS    = [100, 200, 400, 600, 800, 1000, 1200];
 const MIN_STEPS   = [15, 30, 45, 60, 90, 120];
+const WAKE_STEPS  = [60, 120, 180, 240, 300];
 
 const round1 = (n) => String(Math.round(n * 10) / 10);
 
-export default function ReportsScreen({ now, days, names, tummyGoal }) {
+export default function ReportsScreen({ now, days, names, tummyGoal, wakeGuide }) {
   const [range, setRange]       = useState(7);
   const [selected, setSelected] = useState(null);
   const [dayIndex, setDayIndex] = useState(days.length - 1);
@@ -46,7 +47,7 @@ export default function ReportsScreen({ now, days, names, tummyGoal }) {
         ? <DayView day={days[dayIndex]} names={names} now={now}
             onPrev={dayIndex > 0 ? () => setDayIndex(dayIndex - 1) : null}
             onNext={dayIndex < days.length - 1 ? () => setDayIndex(dayIndex + 1) : null} />
-        : <Trends key={range} all={days} range={range} selected={selected} onSelect={setSelected} tummyGoal={tummyGoal}
+        : <Trends key={range} all={days} range={range} selected={selected} onSelect={setSelected} tummyGoal={tummyGoal} wakeGuide={wakeGuide}
             hidden={hidden} onToggle={toggle} onOpenDay={openDay} />}
 
       <BottomNav active="reports">
@@ -63,7 +64,7 @@ export default function ReportsScreen({ now, days, names, tummyGoal }) {
   );
 }
 
-function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay, tummyGoal }) {
+function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay, tummyGoal, wakeGuide }) {
   const { days, avg, prev } = useMemo(() => {
     const shown = all.slice(-range);
     return { days: shown, avg: average(shown), prev: average(all.slice(-range * 2 + 1, -range)) };
@@ -110,6 +111,16 @@ function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay, t
                   day ? has('longest') && `Longest stretch ${mins(v.longest)}` : change('sleep', mins, 10)]}
           series={[{ key: 'sleep', color: 'sleep' }]} steps={HOUR_STEPS} axis={n => `${Math.round(n / 60)}h`} />
 
+        <MetricSection {...common} unit={day ? '' : 'typical'} icon="wake" title="Wake windows" value={has('wake') ? mins(Math.round(v.wake)) : null}
+          facts={[has('wake') && (day
+                    ? `${v.wakeCount} between daytime sleeps, ${mins(v.wakeShort)} to ${mins(v.wakeLong)}`
+                    : 'Typical time awake between daytime sleeps'),
+                  wakeGuide && `Shaded: guide for this age, ${mins(wakeGuide.low)} to ${mins(wakeGuide.high)}`,
+                  change('wake', n => mins(Math.round(n)), 10)]}
+          series={[{ key: 'wake', color: 'wake' }]} steps={WAKE_STEPS} axis={n => `${n / 60}h`}
+          band={wakeGuide && [wakeGuide.low, wakeGuide.high]}
+          empty={!days.some(d => d.totals.wake) && 'Log sleeps with start and end times to see wake windows'} />
+
         <MetricSection {...common} icon="nursing" title="Feeds" value={has('feeds') ? round1(v.feeds) : null}
           facts={[!day && has('feeds') && `About every ${mins(1440 / v.feeds)}`,
                   has('nursingMin') && `Nursing ${mins(v.nursingMin)}${day ? '' : ' a day'}`,
@@ -127,13 +138,13 @@ function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay, t
           facts={[has('nappies') && `${round1(v.wet)} wet, ${round1(v.dirty)} dirty`, change('nappies', round1, 0.3)]}
           series={[{ key: 'nappies', color: 'nappy' }]} steps={COUNT_STEPS} axis={n => n} />
 
-        {days.some(d => d.totals.tummy > 0) && (
-          <MetricSection {...common} icon="tummy" title="Tummy time" value={has('tummy') ? mins(Math.round(v.tummy)) : null}
-            facts={[tummyGoal && `Goal for this age: about ${tummyGoal} min a day`,
-                    !day && has('tummy') && 'Average of the days with tummy time logged',
-                    change('tummy', n => mins(Math.round(n)), 5)]}
-            series={[{ key: 'tummy', color: 'tummy' }]} steps={MIN_STEPS} axis={n => `${n}m`} />
-        )}
+        <MetricSection {...common} icon="tummy" title="Tummy time" value={has('tummy') ? mins(Math.round(v.tummy)) : null}
+          facts={[tummyGoal && `Dashed line: goal for this age, about ${tummyGoal} min a day`,
+                  !day && has('tummy') && 'Average of the days with tummy time logged',
+                  change('tummy', n => mins(Math.round(n)), 5)]}
+          series={[{ key: 'tummy', color: 'tummy' }]} steps={MIN_STEPS} axis={n => `${n}m`}
+          band={tummyGoal && [tummyGoal, tummyGoal]}
+          empty={!days.some(d => d.totals.tummy) && 'Start the tummy timer on Home to see it here'} />
 
         <NumbersTable days={days} />
       </div>
@@ -143,9 +154,9 @@ function Trends({ all, range, selected, onSelect, hidden, onToggle, onOpenDay, t
 
 function NumbersTable({ days }) {
   const cols = [
-    ['Sleep', t => t.sleep ? mins(t.sleep) : '–'], ['Feeds', t => t.feeds || '–'], ['Nursing', t => t.nursingMin ? mins(t.nursingMin) : '–'],
+    ['Sleep', t => t.sleep ? mins(t.sleep) : '–'], ['Awake', t => t.wake ? mins(t.wake) : '–'], ['Feeds', t => t.feeds || '–'], ['Nursing', t => t.nursingMin ? mins(t.nursingMin) : '–'],
     ['Milk', t => t.milk ? `${t.milk}ml` : '–'], ['Wet', t => t.nappies ? t.wet : '–'], ['Dirty', t => t.nappies ? t.dirty : '–'],
-    ...(days.some(d => d.totals.tummy) ? [['Tummy', t => t.tummy ? mins(t.tummy) : '–']] : []),
+    ['Tummy', t => t.tummy ? mins(t.tummy) : '–'],
   ];
   return (
     <details className="border-t border-line">

@@ -5,6 +5,7 @@ import ActivityCard from './ActivityCard';
 import BottomNav from './BottomNav';
 import LogModal from './LogModal';
 import { ago, clock, dayLabel, mins, span } from '../lib/time';
+import { statusFor } from '../lib/wakeWindow';
 
 const POLL_MS = 30 * 1000;
 const WHO_KEY = 'sakina_logged_by';
@@ -22,7 +23,29 @@ function tummyLines(t, now) {
   ];
 }
 
-function describe({ last, openSleep, today, tummy }, now) {
+// The wake window, worked out again on each tick so it never lags the poll.
+function wakeInfo(wake, openSleep, now) {
+  if (openSleep || !wake?.usual) return null;
+  const awake = (now - wake.since) / 60000;
+  const u = wake.usual;
+  const status = statusFor(awake, u);
+  const line = {
+    ok:   `Next sleep around ${clock(wake.sleepAt)}`,
+    soon: `Tired signs soon. Sleep around ${clock(wake.sleepAt)}`,
+    due:  `Ready for sleep, usually awake ${mins(u.minutes)}`,
+    over: `Awake longer than usual (${mins(u.minutes)})`,
+  }[status];
+  return {
+    line,
+    meter: {
+      value: Math.min(1, awake / u.minutes),
+      label: u.learned ? `Usual wake window ${mins(u.minutes)}` : `Age guide ${mins(u.low)} to ${mins(u.high)} awake`,
+      text: `Awake ${mins(Math.round(awake))} of a usual ${mins(u.minutes)}`,
+    },
+  };
+}
+
+function describe({ last, openSleep, today, tummy }, now, wake) {
   const s = last.sleep, l = last.latch, b = last.bottle, d = last.diaper, p = last.pump;
   const milk = { formula: 'Formula', breast: 'Breast milk' }[b?.detail?.type];
   const nappy = d && [d.detail?.wet && 'Wet', d.detail?.dirty && 'Dirty'].filter(Boolean).join(' + ');
@@ -30,6 +53,7 @@ function describe({ last, openSleep, today, tummy }, now) {
     sleep: [
       openSleep ? `Asleep ${span(now - new Date(openSleep.start_at))}, since ${clock(openSleep.start_at)}`
         : s && join(`Awake ${span(now - new Date(s.end_at))}`, `slept ${span(new Date(s.end_at) - new Date(s.start_at))}`),
+      wake?.line,
       today.sleep > 0 && `Today ${mins(today.sleep)}`,
     ],
     latch: [
@@ -132,7 +156,8 @@ export default function HomeScreen({ initialData }) {
     }
   }
 
-  const lines = describe(data, now);
+  const wake  = wakeInfo(data.wake, data.openSleep, now);
+  const lines = describe(data, now, wake);
   const card  = (kind) => ({ lines: lines[kind].some(Boolean) ? lines[kind] : ['Tap to log'], onClick: () => open(kind) });
   const { openSleep, nextFeedAt } = data;
   const tummyRun = data.tummy?.running;
@@ -199,7 +224,7 @@ export default function HomeScreen({ initialData }) {
 
         <main className="space-y-3">
           <ActivityCard icon="sleep" label="Sleep" color="bg-card-sleep text-on-card" {...card('sleep')}
-            onClick={() => open(openSleep ? 'wake' : 'sleep')}
+            onClick={() => open(openSleep ? 'wake' : 'sleep')} meter={wake?.meter}
             action={openSleep && { label: 'Woke up now', busy, onClick: () => save({ kind: 'wake', at: new Date().toISOString() }) }} />
           <div className="grid grid-cols-2 gap-3">
             <ActivityCard narrow icon="nursing" label="Nursing" color="bg-card-nursing text-on-card" {...card('latch')} />

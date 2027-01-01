@@ -10,9 +10,10 @@ export const LAYERS = [
   { id: 'nursing', label: 'Nursing' },
   { id: 'bottle', label: 'Bottle' },
   { id: 'nappy', label: 'Nappy' },
+  { id: 'tummy', label: 'Tummy' },
 ];
 
-const layerOf = (e) => e.kind === 'diaper' ? 'nappy' : e.kind !== 'feed' ? null : e.type === 'latch' ? 'nursing' : 'bottle';
+const layerOf = (e) => e.kind === 'diaper' ? 'nappy' : e.kind === 'tummy' ? 'tummy' : e.kind !== 'feed' ? null : e.type === 'latch' ? 'nursing' : 'bottle';
 
 export default function RhythmChart({ days, selected, onSelect, hidden, onToggle }) {
   const scrub = useScrub(days.length, selected, onSelect);
@@ -42,6 +43,11 @@ export default function RhythmChart({ days, selected, onSelect, hidden, onToggle
                 const layer = layerOf(e);
                 if (!layer || hidden.has(layer)) return null;
                 const top = pct((e.at - day.start) / 60000);
+                // A session drawn over its length, at least as tall as a feed mark.
+                if (layer === 'tummy') {
+                  return <div key={e.id} className="absolute inset-x-[15%] rounded-[2px] bg-tummy"
+                    style={{ top, height: `max(${dense ? 3 : 4}px, ${pct(Math.max(1, e.mins))})`, boxShadow: '0 0 0 1px var(--page)' }} />;
+                }
                 return layer === 'nappy'
                   ? <div key={e.id} className="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-nappy"
                       style={{ top, width: dense ? 5 : 8, height: dense ? 5 : 8, boxShadow: `0 0 0 ${dense ? 1 : 1.5}px var(--page)` }} />
@@ -53,7 +59,7 @@ export default function RhythmChart({ days, selected, onSelect, hidden, onToggle
         </div>
       </div>
       <DayAxis days={days} selected={selected} />
-      <div className="ml-3 mt-4 grid grid-cols-4 gap-2" role="group" aria-label="Show on chart">
+      <div className="ml-3 mt-4 grid grid-cols-5 gap-2" role="group" aria-label="Show on chart">
         {LAYERS.map(l => {
           const on = !hidden.has(l.id);
           return (

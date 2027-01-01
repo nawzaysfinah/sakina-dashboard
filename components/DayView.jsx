@@ -28,6 +28,7 @@ export default function DayView({ day, names, now, onPrev, onNext }) {
     ['Feeds', t.feeds || '–', t.nursingMin > 0 && `Nursing ${mins(t.nursingMin)}`],
     ['Milk', t.milk ? `${t.milk}ml` : '–', t.formula > 0 && t.breast > 0 && `${t.formula} formula, ${t.breast} breast`],
     ['Nappies', t.nappies || '–', t.nappies > 0 && `${t.wet} wet, ${t.dirty} dirty`],
+    ...(t.wakeCount > 0 ? [['Wake windows', mins(t.wake), t.wakeCount > 1 ? `${t.wakeCount} in the day, ${mins(t.wakeShort)} to ${mins(t.wakeLong)}` : '1 in the day']] : []),
     ...(t.tummy > 0 ? [['Tummy time', mins(t.tummy), `${t.tummySessions} session${t.tummySessions === 1 ? '' : 's'}`]] : []),
   ];
   const entries = [...day.entries].reverse();
@@ -46,6 +47,10 @@ export default function DayView({ day, names, now, onPrev, onNext }) {
           <div className="absolute inset-y-0 left-0 bg-night" style={{ width: pct(7 * 60) }} />
           <div className="absolute inset-y-0 right-0 bg-night" style={{ width: pct(5 * 60) }} />
           {day.blocks.map(([a, b]) => <div key={a} className="absolute inset-y-0 bg-sleep" style={{ left: pct(a), width: pct(b - a) }} />)}
+          {day.entries.filter(e => e.kind === 'tummy').map(e => (
+            <div key={e.id} className="absolute inset-y-2 bg-tummy"
+              style={{ left: pct((e.at - day.start) / 60000), width: `max(4px, ${pct(Math.max(1, e.mins))})`, boxShadow: '-1px 0 0 var(--page), 1px 0 0 var(--page)' }} />
+          ))}
           {day.entries.filter(e => e.kind === 'feed').map(e => (
             <div key={e.id} className={`absolute inset-y-0 w-1 -translate-x-1/2 ${e.type === 'latch' ? 'bg-nursing' : 'bg-bottle'}`}
               style={{ left: pct((e.at - day.start) / 60000), boxShadow: '-1px 0 0 var(--page), 1px 0 0 var(--page)' }} />

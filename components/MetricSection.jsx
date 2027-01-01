@@ -6,10 +6,10 @@ function niceTop(max, steps) {
   return steps.find(s => s >= max) ?? Math.ceil(max / steps.at(-1)) * steps.at(-1);
 }
 
-export default function MetricSection({ icon, title, value, unit, facts, days, series, steps, axis, selected, onSelect }) {
+export default function MetricSection({ icon, title, value, unit, facts, days, series, steps, axis, selected, onSelect, band, empty }) {
   const scrub  = useScrub(days.length, selected, onSelect);
   const totals = days.map(d => series.reduce((s, x) => s + d.totals[x.key], 0));
-  const top    = niceTop(Math.max(...totals, 1), steps);
+  const top    = niceTop(Math.max(...totals, band ? band[1] * 1.15 : 0, 1), steps);
 
   return (
     <section className="border-t border-line px-4 py-6">
@@ -32,6 +32,11 @@ export default function MetricSection({ icon, title, value, unit, facts, days, s
         </div>
         <div {...scrub} aria-label={`${title} by day`} aria-valuetext={`${axis(totals[selected ?? days.length - 1])}`}
           className="relative flex h-24 flex-1 cursor-pointer items-end">
+          {band && (
+            <div className="absolute inset-x-0 border-y border-dashed bg-line" aria-hidden="true"
+              style={{ bottom: `${(band[0] / top) * 100}%`, height: `${((band[1] - band[0]) / top) * 100}%`, borderColor: 'var(--soft)' }} />
+          )}
+          {empty && <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-soft">{empty}</p>}
           <div className="absolute inset-x-0 top-0 h-px bg-line" />
           <div className="absolute inset-x-0 bottom-0 h-px bg-line" />
           {days.map((d, i) => (
